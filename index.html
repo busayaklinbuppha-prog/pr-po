@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PR-PO Tracking System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Chakra Petch', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <div class="max-w-4xl mx-auto p-4 md:p-8">
+        <header class="bg-gradient-to-r from-indigo-600 to-blue-500 rounded-3xl p-8 shadow-xl mb-8 text-white relative overflow-hidden">
+            <div class="relative z-10">
+                <h1 class="text-3xl font-bold flex items-center gap-3">
+                    <i class="fas fa-file-invoice"></i> ระบบคุมเลข PR-PO
+                </h1>
+                <p class="opacity-80 mt-2">บันทึกและติดตามสถานะการจัดซื้ออย่างเป็นระบบ</p>
+            </div>
+            <i class="fas fa-shopping-cart absolute -right-4 -bottom-4 text-9xl opacity-10"></i>
+        </header>
+
+        <div class="grid md:grid-cols-5 gap-8">
+            <div class="md:col-span-2 space-y-6">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                    <h2 class="font-bold text-slate-700 mb-6 flex items-center gap-2">
+                        <i class="fas fa-plus-circle text-indigo-500"></i> บันทึกรายการใหม่
+                    </h2>
+                    
+                    <form id="procurementForm" class="space-y-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase ml-1">เลขที่เอกสารภายใน</label>
+                            <input type="text" id="docNo" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase ml-1">รายละเอียดรายการ</label>
+                            <textarea id="description" rows="2" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none transition-all"></textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs font-bold text-slate-400 uppercase ml-1">เลขที่ PR</label>
+                                <input type="text" id="prNo" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-400 uppercase ml-1">เลขที่ PO</label>
+                                <input type="text" id="poNo" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase ml-1">ผู้ขอซื้อ</label>
+                            <input type="text" id="requester" required class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 outline-none transition-all">
+                        </div>
+                        
+                        <button type="submit" id="submitBtn" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-95 transition-all">
+                            <i class="fas fa-save mr-2"></i> บันทึกข้อมูล
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="md:col-span-3">
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                        <h2 class="font-bold text-slate-700 uppercase tracking-wider text-sm">รายการบันทึกล่าสุด</h2>
+                        <span class="text-[10px] bg-indigo-100 text-indigo-600 px-2 py-1 rounded-full font-bold">LIVE UPDATE</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-50 text-slate-400 text-[10px] uppercase">
+                                <tr>
+                                    <th class="px-6 py-4">รายการ</th>
+                                    <th class="px-6 py-4 text-center">PR / PO</th>
+                                    <th class="px-6 py-4 text-right">ผู้ขอ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dataTableBody" class="text-sm">
+                                <tr><td colspan="3" class="px-6 py-8 text-center text-slate-400">กำลังโหลดข้อมูล...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxkANGaVkXKB271bM4rqPNxnxfsKoMrQ5jWKddqHZZ7Le5uhj6FXOpb7nyz-aCcXO29/exec"; // <<< เปลี่ยนเป็น URL ของคุณ
+
+        // บันทึกข้อมูล
+        document.getElementById('procurementForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner animate-spin"></i> กำลังบันทึก...';
+
+            const payload = {
+                docNo: document.getElementById('docNo').value,
+                description: document.getElementById('description').value,
+                prNo: document.getElementById('prNo').value,
+                poNo: document.getElementById('poNo').value,
+                requester: document.getElementById('requester').value
+            };
+
+            try {
+                await fetch(APPS_SCRIPT_URL, {
+                    method: 'POST',
+                    body: JSON.stringify(payload)
+                });
+                alert('บันทึกสำเร็จ!');
+                document.getElementById('procurementForm').reset();
+                loadData(); // รีโหลดตาราง
+            } catch (err) {
+                alert('เกิดข้อผิดพลาด: ' + err);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save mr-2"></i> บันทึกข้อมูล';
+            }
+        });
+
+        // ดึงข้อมูลมาโชว์ในตาราง
+        async function loadData() {
+            try {
+                const res = await fetch(APPS_SCRIPT_URL);
+                const data = await res.json();
+                const tbody = document.getElementById('dataTableBody');
+                tbody.innerHTML = '';
+
+                if (data.length <= 1) { // ถ้ามีแต่ Header หรือว่างเปล่า
+                    tbody.innerHTML = '<tr><td colspan="3" class="px-6 py-8 text-center text-slate-400">ยังไม่มีข้อมูล</td></tr>';
+                    return;
+                }
+
+                data.slice(0, 5).forEach((row, index) => {
+                    if (index === data.length - 1) return; // ข้าม Header (ถ้ามี)
+                    
+                    tbody.innerHTML += `
+                        <tr class="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-slate-700">${row[2]}<br><span class="text-[10px] text-slate-400">Ref: ${row[1]}</span></td>
+                            <td class="px-6 py-4 text-center">
+                                <span class="bg-blue-50 text-blue-600 px-2 py-1 rounded text-[10px] font-bold">PR: ${row[3]}</span><br>
+                                <span class="bg-indigo-50 text-indigo-600 px-2 py-1 rounded text-[10px] font-bold mt-1 inline-block">PO: ${row[4]}</span>
+                            </td>
+                            <td class="px-6 py-4 text-right text-slate-500 font-medium">${row[5]}</td>
+                        </tr>
+                    `;
+                });
+            } catch (err) {
+                console.error("Load error:", err);
+            }
+        }
+
+        window.onload = loadData;
+    </script>
+</body>
+</html>
